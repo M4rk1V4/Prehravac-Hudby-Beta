@@ -1,0 +1,17 @@
+CO NAHRÁT NA GITHUB (soubory přepište, cesty musí zůstat stejné)
+
+Kořen repozitáře:
+  patch-android.js
+
+Složka www:
+  index.html, style.css, script.js, sw.js
+
+Složka native:
+  MainActivity.java, PlayerService.java, PlayerServicePlugin.java
+
+Soubor .github/workflows/build-apk.yml:
+  Otevřete ho na GitHubu (tužka = Edit) a celý obsah nahraďte obsahem souboru
+  build-apk.yml.txt z tohoto balíčku. Skrytá složka .github se při nahrávání
+  přetažením často vynechá, proto je tu i kopie jako obyčejný soubor.
+
+Ikony (assets, www/icons) v balíčku nejsou, vaše se nepřepíšou.
