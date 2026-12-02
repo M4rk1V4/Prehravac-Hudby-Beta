@@ -135,3 +135,68 @@ body{background:transparent}
   #modal .panel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;border:0;background:#0b0b10;
     padding:calc(var(--sat,0px) + 20px) calc(var(--sar,0px) + 18px) calc(var(--sab,0px) + 20px) calc(var(--sal,0px) + 18px)}
 }
+
+/* ===== Pocit nativní aplikace ===== */
+html{color-scheme:dark}
+*{-webkit-tap-highlight-color:transparent}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+input{-webkit-user-select:text;user-select:text}
+button,label,select,input,li{touch-action:manipulation}
+#list{overscroll-behavior:contain}
+.btn,.ic,.sw,#list li{transition:transform .12s ease,background-color .15s ease,color .15s ease,opacity .15s ease}
+#search:focus-visible{outline:none;border-color:var(--accent)}
+#search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.sbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.sbar #search{flex:1;min-width:0;width:auto;margin:0}
+@media (hover:none){
+  .btn:hover{background:rgba(255,255,255,.1)}
+  .btn.primary:hover{background:var(--accent);filter:none}
+  #list li:not(.on):hover{background:transparent}
+  .ic:hover{color:var(--muted)}
+  .ic.act:hover{color:var(--accent)}
+  .play:hover{color:#000;transform:none}
+}
+.btn:active{transform:scale(.96)}
+.ic:active{transform:scale(.9)}
+#list li:active{background:rgba(255,255,255,.12)}
+
+/* ===== Vyhledávání na telefonu: seznam a klávesnice mají celé místo ===== */
+@media (max-width:820px){
+  .searching main,.searching .bar,.searching .head{display:none}
+  .searching .app{grid-template-rows:minmax(0,1fr);gap:0}
+  .searching aside{grid-row:1}
+}
+
+/* ===== Úvodní obrazovka a plynulý nástup ===== */
+#splash{position:fixed;inset:0;z-index:50;background:#0b0b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  transition:opacity .35s ease;animation:spOut .01s linear 4s forwards}
+#splash.off{opacity:0;pointer-events:none}
+.sp-name{font-size:1.4rem;font-weight:700;letter-spacing:.02em}
+.sp-bar{position:relative;width:46px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.sp-bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:3px;background:var(--accent);animation:spMove 1s ease-in-out infinite}
+@keyframes spMove{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+.app{animation:appIn .4s ease both}
+@keyframes appIn{from{opacity:0}to{opacity:1}}
+
+/* ===== Vánoční režim: modrá a bílá, sníh ===== */
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html:not(.xmas) #snow{display:none}
+html.xmas #bgShade{background:rgba(5,12,30,var(--bg-op))}
+html.xmas .cover{background:linear-gradient(135deg,#d6efff,#3b82f6)}
+html.xmas .cover svg{stroke:#0b1b3a}
+.btn svg{width:18px;height:18px;display:block}
+#xmasBtn{display:inline-flex;align-items:center;padding:10px 12px}
+.btn.on{background:var(--accent);color:#06121f}
+
+/* ===== Text se nedá označit, dlouhý stisk nic nezmodrá ===== */
+*{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+input{-webkit-user-select:text;user-select:text}
+::selection{background:transparent}
+input::selection{background:rgba(138,208,255,.35)}
+button:focus,label:focus,li:focus{outline:none}
+
+/* ===== Klávesnice při vyhledávání ===== */
+@media (max-width:820px){
+  html.searching .app{padding-bottom:calc(var(--kbpad,0px) + 8px)}
+}

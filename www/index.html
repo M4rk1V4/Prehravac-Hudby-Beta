@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
 <title>Lokální přehrávač</title>
 <meta name="theme-color" content="#0b0b10">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,17 +15,19 @@
 </head>
 <body>
 <!-- Pozadí: fotka (rozmazaná) + tmavá vrstva + barevné kruhy reagující na hudbu -->
-<div id="bg"></div><div id="bgShade"></div><canvas id="fx"></canvas>
+<div id="bg"></div><div id="bgShade"></div><canvas id="fx"></canvas><canvas id="snow"></canvas>
 <pre id="diag" hidden></pre>
+<div id="splash"><div class="sp-name">Přehrávač</div><div class="sp-bar"></div></div>
 
 <div class="app">
   <aside class="glass">
     <div class="head">
       <label class="btn primary" id="openBtn" for="files" role="button">Načíst hudbu</label>
       <button class="btn" id="setBtn">Nastavení</button>
+      <button class="btn" id="xmasBtn" aria-label="Vánoční režim" aria-pressed="false" title="Vánoční režim"><svg viewBox="0 0 24 24" class="st"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 5l-2-2M12 5l2-2M12 19l-2 2M12 19l2 2"/></svg></button>
       <button class="btn" id="restoreBtn" hidden>Obnovit složku</button>
     </div>
-    <input id="search" type="search" placeholder="Hledat skladbu" aria-label="Hledat">
+    <div class="sbar"><input id="search" type="search" placeholder="Hledat skladbu" aria-label="Hledat" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="btn" id="searchCancel" hidden>Zrušit</button></div>
     <ul id="list"></ul>
     <input id="files" class="vh" type="file" accept="audio/*" multiple>
   </aside>
@@ -66,6 +69,9 @@
     <select id="vizStyle"><option value="circle">Kruhový</option><option value="bars">Sloupcový</option><option value="off">Vypnuto</option></select></div>
   <div class="row"><label>Barevné kruhy v pozadí</label>
     <select id="fxMode"><option value="on">Zapnuto</option><option value="off">Vypnuto</option></select></div>
+  <div class="row"><label>Vánoční režim (sníh a modrobílé barvy)</label>
+    <select id="xmasMode"><option value="off">Vypnuto</option><option value="on">Zapnuto</option></select></div>
+  <div class="row"><label>Množství sněhu <span id="snowV"></span></label><input type="range" id="snowAmt" min="30" max="150" step="10"></div>
   <div class="row"><label>Posun vizuálu (když obraz předbíhá nebo zaostává za zvukem) <span id="syncV"></span></label><input type="range" id="sync" min="-200" max="400" step="10"></div>
   <div class="row"><label>Diagnostika (rychlost, verze WebView)</label>
     <select id="diagMode"><option value="off">Vypnuto</option><option value="on">Zapnuto</option></select></div>

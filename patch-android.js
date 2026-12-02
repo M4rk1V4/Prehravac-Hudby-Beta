@@ -25,6 +25,12 @@ if (!m.includes('PlayerService')) {
     .map(p => `    <uses-permission android:name="android.permission.${p}" />\n`).join('');
   m = m.replace('<application', perms + '    <application');
   m = m.replace('</application>', '    <service android:name=".PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>');
+  // Tmavé pozadí při startu aplikace (bez bílého bliknutí). Použije se jen když šablona obsahuje očekávaný styl.
+  const st = 'android/app/src/main/res/values/styles.xml';
+  if (fs.existsSync(st) && fs.readFileSync(st, 'utf8').includes('AppTheme.NoActionBarLaunch') && m.includes('@style/AppTheme.NoActionBarLaunch')) {
+    fs.writeFileSync('android/app/src/main/res/values/styles_player.xml', '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <style name="PlayerLaunch" parent="AppTheme.NoActionBarLaunch">\n    <item name="android:windowBackground">#0B0B10</item>\n    <item name="android:colorBackground">#0B0B10</item>\n  </style>\n</resources>\n');
+    m = m.replace('@style/AppTheme.NoActionBarLaunch', '@style/PlayerLaunch');
+  }
   fs.writeFileSync(mf, m);
 }
 console.log('Hotovo. Teď spusťte: npx cap sync');

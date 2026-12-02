@@ -1,6 +1,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });   // dlouhý stisk nic neoznačí
 addEventListener('error', e => { const s = document.getElementById('sub'); if (s) s.textContent = 'Chyba: ' + e.message; }); // zobrazí případnou chybu
 
 /* ===== Stav ===== */
@@ -22,7 +23,7 @@ const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 
 /* ===== Nastavení (localStorage) ===== */
-const defaults = {op:55, bl:12, accent:'#1ed760', style:'circle', fx:'on', perf:'balanced', diag:'off', sync:0};
+const defaults = {op:55, bl:12, accent:'#1ed760', style:'circle', fx:'on', perf:'balanced', diag:'off', sync:0, xmas:false, snow:100};
 let cfg = {...defaults};
 try { cfg = {...defaults, ...JSON.parse(localStorage.getItem('player-cfg') || '{}')}; } catch (e) {}
 const save = () => { try { localStorage.setItem('player-cfg', JSON.stringify(cfg)); } catch (e) { alert('Obrázek je příliš velký pro uložení, zkuste menší.'); } };
@@ -30,12 +31,16 @@ const palette = {'Spotify zelená':'#1ed760','Neonově fialová':'#b44bff','Modr
 
 function applyCfg() {
   const r = document.documentElement.style;
-  r.setProperty('--accent', cfg.accent);
+  r.setProperty('--accent', cfg.xmas ? '#8ad0ff' : cfg.accent);     // vánoční režim = ledově modrá
+  document.documentElement.classList.toggle('xmas', !!cfg.xmas);
+  $('xmasBtn').classList.toggle('on', !!cfg.xmas); $('xmasBtn').setAttribute('aria-pressed', String(!!cfg.xmas));
+  if (!cfg.xmas) { flakes.length = 0; sctx.clearRect(0, 0, snow.width, snow.height); }
   r.setProperty('--bg-op', cfg.op / 100);
   renderBg();
   $('op').value = cfg.op; $('bl').value = cfg.bl; $('vizStyle').value = cfg.style; $('fxMode').value = cfg.fx;
   document.documentElement.dataset.perf = cfg.perf; $('perf').value = cfg.perf; idleDrawn = false;
-  $('sync').value = cfg.sync; $('syncV').textContent = cfg.sync + ' ms'; [$('op'), $('bl'), $('sync')].forEach(paint);
+  $('sync').value = cfg.sync; $('syncV').textContent = cfg.sync + ' ms'; $('xmasMode').value = cfg.xmas ? 'on' : 'off'; $('snowAmt').value = cfg.snow; $('snowV').textContent = cfg.snow + ' %';
+  [$('op'), $('bl'), $('sync'), $('snowAmt')].forEach(paint);
   $('diagMode').value = cfg.diag; $('diag').hidden = cfg.diag !== 'on';
   $('opV').textContent = cfg.op + ' %'; $('blV').textContent = cfg.bl + ' px';
   document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.c === cfg.accent));
@@ -54,6 +59,9 @@ $('vizStyle').onchange = e => { cfg.style = e.target.value; applyCfg(); save(); 
 $('fxMode').onchange = e => { cfg.fx = e.target.value; applyCfg(); save(); };
 $('sync').oninput = e => { cfg.sync = +e.target.value; applyCfg(); save(); };
 $('diagMode').onchange = e => { cfg.diag = e.target.value; applyCfg(); save(); };
+$('xmasBtn').onclick = () => { cfg.xmas = !cfg.xmas; applyCfg(); save(); };
+$('xmasMode').onchange = e => { cfg.xmas = e.target.value === 'on'; applyCfg(); save(); };
+$('snowAmt').oninput = e => { cfg.snow = +e.target.value; applyCfg(); save(); };
 $('perf').onchange = e => { cfg.perf = e.target.value; applyCfg(); resize(); save(); };
 $('bgPick').onclick = () => $('bgFile').click();
 
@@ -213,8 +221,15 @@ function renderList() {
   });
   ul.appendChild(frag);
 }
-$('list').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) load(+li.dataset.i, true); };
+$('list').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) { $('search').blur(); load(+li.dataset.i, true); } };
 $('search').oninput = renderList;
+/* Vyhledávání: při psaní se skryje vizuál i spodní lišta, aby měl seznam i klávesnice dost místa */
+const setSearching = on => { document.documentElement.classList.toggle('searching', on); $('searchCancel').hidden = !on; };
+$('search').onfocus = () => setSearching(true);
+$('search').onblur = () => setSearching(false);
+$('search').onkeydown = e => { if (e.key === 'Enter') $('search').blur(); };
+$('searchCancel').onmousedown = e => e.preventDefault();   // tlačítko nesmí vzít focus dřív, než se klepnutí vyhodnotí
+$('searchCancel').onclick = () => { $('search').value = ''; renderList(); $('search').blur(); };
 
 /* ===== Přehrávání ===== */
 function initAudio() {
@@ -304,7 +319,7 @@ addEventListener('keydown', e => {
 
 /* ===== Plátna ===== */
 const cv = $('viz'), vctx = cv.getContext('2d');
-const fx = $('fx'), fctx = fx.getContext('2d');
+const fx = $('fx'), fctx = fx.getContext('2d'), snow = $('snow'), sctx = snow.getContext('2d');
 let W = 0, H = 0;
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, cfg.perf === 'full' ? 2 : 1.5);
@@ -312,6 +327,7 @@ function resize() {
   cv.width = W * dpr; cv.height = H * dpr; vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Pozadí se kreslí v poloviční velikosti (rozmazané kruhy, ušetří výkon)
   const d = cfg.perf === 'full' ? 2 : touch ? 6 : 4; fx.width = innerWidth / d; fx.height = innerHeight / d;
+  snow.width = Math.round(innerWidth / SD); snow.height = Math.round(innerHeight / SD);
   idleDrawn = false;                                // plátna se vymazala, v klidu je nutné je překreslit
 }
 new ResizeObserver(resize).observe(cv);
@@ -329,15 +345,52 @@ let hueBase = 200, kick = 0, avg = .2, lastBeat = 0;
 
 /* Měkký kruh dané barvy se vytvoří jen jednou a pak se jen kreslí (levnější než gradient při každém snímku) */
 const sprites = {};
-function sprite(hue) {
-  const h = Math.round(hue / 5) * 5 % 360;
-  if (!sprites[h]) {
+function sprite(hue, mode) {                      // mode: 0 běžný, 1 vánoční modrá, 2 vánoční bílá
+  const h = Math.round(hue / 5) * 5 % 360, key = h + '-' + mode;
+  if (!sprites[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 96;
     const g = c.getContext('2d'), gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
-    gr.addColorStop(0, `hsla(${h},95%,60%,1)`); gr.addColorStop(1, `hsla(${h},95%,55%,0)`);
-    g.fillStyle = gr; g.fillRect(0, 0, 96, 96); sprites[h] = c;
+    const col = mode === 0 ? `${h},95%,60%` : mode === 1 ? `${h},85%,62%` : `${h},40%,90%`;
+    gr.addColorStop(0, `hsla(${col},1)`); gr.addColorStop(1, `hsla(${col},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 96, 96); sprites[key] = c;
   }
-  return sprites[h];
+  return sprites[key];
+}
+
+/* ===== Vánoční režim: sníh podle intenzity hudby ===== */
+const SD = touch ? 3 : 2, MAXF = touch ? 90 : 140;     // zmenšení plátna se sněhem a nejvyšší počet vloček
+const flakes = [];
+let lvl = 0, snowLvl = 0, wind = 0;
+const snowSprite = (() => {                           // měkká bílá vločka, vytvoří se jednou
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(235,245,255,.7)'); gr.addColorStop(1, 'rgba(220,235,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return c;
+})();
+function newFlake(w, h) {
+  return { x: Math.random() * w, y: -Math.random() * h * .5 - 4, r: (2 + Math.random() * 4) / SD, v: (40 + Math.random() * 70) / SD,
+    ph: Math.random() * 6.28, s: .6 + Math.random() * 1.2, d: (8 + Math.random() * 16) / SD, a: 1, dying: false };
+}
+// inten = okamžitá hlasitost (rychlost pádu), level = pomalu vyhlazená (počet vloček), scale < 1 v úsporném režimu
+function drawSnow(t, dt, playing, inten, level, scale) {
+  const w = snow.width, h = snow.height;
+  sctx.clearRect(0, 0, w, h);
+  const target = playing ? Math.round(MAXF * scale * (cfg.snow / 100) * (.25 + .75 * level)) : 0;   // bez hudby sníh postupně zmizí
+  let alive = 0; for (const f of flakes) if (!f.dying) alive++;
+  for (const f of flakes) { if (alive <= target) break; if (!f.dying) { f.dying = true; alive--; } }
+  while (alive < target) { flakes.push(newFlake(w, h)); alive++; }
+  const speed = 1 + 1.8 * inten, glow = .55 + .45 * Math.min(1, inten + kick * .5);
+  for (let i = flakes.length - 1; i >= 0; i--) {
+    const f = flakes[i];
+    f.y += f.v * speed * dt / 1000;
+    f.x += (Math.sin(f.ph + t / 1000 * f.s) * f.d + wind * f.v * .6) * dt / 1000;   // houpání a závan větru při úderu
+    if (f.dying) f.a -= dt / 700;
+    if (f.y > h + 8 || f.a <= 0) { flakes.splice(i, 1); continue; }
+    if (f.x < -8) f.x = w + 8; else if (f.x > w + 8) f.x = -8;
+    sctx.globalAlpha = Math.max(0, f.a) * glow;
+    sctx.drawImage(snowSprite, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+  }
+  sctx.globalAlpha = 1;
 }
 
 function drawFx(t, dt, playing) {
@@ -350,7 +403,8 @@ function drawFx(t, dt, playing) {
   const centroid = wsum ? sum / wsum / 128 : 0;   // "jas" hudby, basy = nízké, výšky = vysoké
   hueBase += dt * (.006 + bass * .05);             // barva plyne rychleji při silném rytmu
   const shift = centroid * 140;                    // styl hudby posouvá paletu
-  for (const b of blobs) {
+  for (let bi = 0; bi < blobs.length; bi++) {
+    const b = blobs[bi];
     b.x += b.vx * dt * (1 + bass * 6); b.y += b.vy * dt * (1 + bass * 6);
     if (b.x < -.1 || b.x > 1.1) b.vx *= -1;
     if (b.y < -.1 || b.y > 1.1) b.vy *= -1;
@@ -358,7 +412,8 @@ function drawFx(t, dt, playing) {
     b.e += (e - b.e) * kf(dt, e > b.e ? 60 : 140);
     const rad = b.r * m * (1 + b.e * .9 + kick * .35);
     fctx.globalAlpha = Math.min(1, playing ? .36 + b.e * .5 : .22);
-    fctx.drawImage(sprite((hueBase + shift + b.off) % 360), b.x * w - rad, b.y * h - rad, rad * 2, rad * 2);
+    const hh = (hueBase + shift + b.off) % 360;
+    fctx.drawImage(sprite(cfg.xmas ? 195 + hh / 360 * 50 : hh, cfg.xmas ? (bi % 3 === 2 ? 2 : 1) : 0), b.x * w - rad, b.y * h - rad, rad * 2, rad * 2);
   }
   fctx.globalAlpha = 1;
 }
@@ -389,7 +444,7 @@ function draw(t) {
   lastViz = t;
   const playing = !!analyser && !audio.paused;
   // Klid: hudba stojí a vše doznělo, vykreslí se poslední snímek a pak nic
-  if (!playing && bass < .004 && kick < .01) { if (idleDrawn) return; idleDrawn = true; } else idleDrawn = false;
+  if (!playing && bass < .004 && kick < .01 && !(cfg.xmas && flakes.length)) { if (idleDrawn) return; idleDrawn = true; } else idleDrawn = false;
   drawn++;
   const t0 = performance.now();
   render(t, playing, lite ? ff0 / 2 : ff0);
@@ -420,18 +475,26 @@ function render(t, playing, ff) {
   bass1 += (b - bass1) * kf(dt, b > bass1 ? 20 : 60);
   bass += (bass1 - bass) * kf(dt, 25);
   avg += (b - avg) * kf(dt, 400);
-  if (playing && b > avg * 1.3 + .06 && t - lastBeat > 280) { lastBeat = t; kick = 1; hueBase += 18 + Math.random() * 25; }
+  if (playing && b > avg * 1.3 + .06 && t - lastBeat > 280) { lastBeat = t; kick = 1; hueBase += 18 + Math.random() * 25; wind = Math.max(-1.5, Math.min(1.5, wind + (Math.random() < .5 ? -.8 : .8))); }
   kick *= Math.exp(-dt / 160);
   const sc = 1 + bass * .12;
   if (Math.abs(sc - lastSc) > .002) { lastSc = sc; coverEl.style.transform = `scale(${sc})`; }
 
   if (cfg.fx === 'on' && ff && t - lastFx >= 1000 / ff - 2) { drawFx(t, Math.min(100, t - lastFx), playing); lastFx = t; }
+  if (cfg.xmas && data) {                           // sníh: počet vloček podle hlasitosti, pád rychleji při silné hudbě
+    let en = 0; for (let i = 0; i < 48; i++) en += data[i];
+    lvl += (en / (48 * 255) - lvl) * kf(dt, 220);
+    const inten = playing ? Math.min(1, lvl * 1.7 + bass * .5) : 0;
+    snowLvl += (inten - snowLvl) * kf(dt, 900);
+    wind *= Math.exp(-dt / 700);
+    drawSnow(t, dt, playing, inten, snowLvl, lite ? .6 : 1);
+  }
   if (cfg.style === 'off' || !data) return;
 
   vctx.clearRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, N = lite ? 32 : touch ? 48 : 64, st = 58 / N;
   for (let k = 0; k < N; k++) { const v = data[Math.floor(k * st) + 2] / 255; sm1[k] += (v - sm1[k]) * kf(dt, v > sm1[k] ? 18 : 70); sm[k] += (sm1[k] - sm[k]) * kf(dt, 28); } // rychlý nárůst, pomalejší pokles
-  vctx.fillStyle = vctx.strokeStyle = cfg.accent; vctx.globalAlpha = .9;
+  vctx.fillStyle = vctx.strokeStyle = cfg.xmas ? '#bfe3ff' : cfg.accent; vctx.globalAlpha = .9;
   if (cfg.style === 'circle') {
     const r0 = W * .28 * (1 + bass * .12);
     vctx.lineWidth = Math.max(2, W / 150); vctx.lineCap = 'round';
@@ -458,10 +521,20 @@ function render(t, playing, ff) {
 }
 
 /* ===== Okraje systémových lišt (Android): pozadí se kreslí i pod nimi, obsah se odsadí ===== */
+let fullH = innerHeight, lastKb = 0, wasKb = false;
+function kbPad() {                                  // klávesnice překrývá okno jen tam, kde ho systém nezmenšil
+  const resized = Math.max(0, fullH - innerHeight);
+  document.documentElement.style.setProperty('--kbpad', Math.max(0, lastKb - resized) + 'px');
+}
+addEventListener('resize', () => { if (!lastKb) fullH = innerHeight; kbPad(); });
 async function applyInsets() {
   if (!PS) return;
   try {
     const r = await psCall('insets', {}), st = document.documentElement.style;
+    const kb = r.kb || 0;
+    if (!kb) fullH = innerHeight;
+    if (wasKb && !kb && document.activeElement === $('search')) $('search').blur();   // klávesnice zavřená tlačítkem Zpět
+    wasKb = kb > 0; lastKb = kb; kbPad();
     st.setProperty('--sat', (r.top || 0) + 'px'); st.setProperty('--sar', (r.right || 0) + 'px');
     st.setProperty('--sab', (r.bottom || 0) + 'px'); st.setProperty('--sal', (r.left || 0) + 'px');
   } catch (e) {}
@@ -469,7 +542,11 @@ async function applyInsets() {
 window.__applyInsets = applyInsets;                 // volá ji nativní část při změně okrajů
 
 /* ===== Start ===== */
-applyCfg(); resize(); renderList(); restore(); requestAnimationFrame(draw);
+applyCfg(); resize(); renderList(); requestAnimationFrame(draw);
+// Úvodní obrazovka zmizí, až je knihovna načtená (nejpozději po 2,5 s)
+const hideSplash = () => { const s = $('splash'); if (!s) return; s.classList.add('off'); setTimeout(() => s.remove(), 450); };
+Promise.resolve(restore()).catch(() => {}).then(() => setTimeout(hideSplash, 300));
+setTimeout(hideSplash, 2500);
 applyInsets(); setTimeout(applyInsets, 400); setTimeout(applyInsets, 1500);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('mediaSession' in navigator) {

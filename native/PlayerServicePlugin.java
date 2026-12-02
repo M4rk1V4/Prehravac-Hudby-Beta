@@ -36,7 +36,7 @@ public class PlayerServicePlugin extends Plugin {
   @PluginMethod public void insets(PluginCall call) {
     JSObject o = new JSObject();
     o.put("top", (double) MainActivity.it); o.put("right", (double) MainActivity.ir);
-    o.put("bottom", (double) MainActivity.ib); o.put("left", (double) MainActivity.il);
+    o.put("bottom", (double) MainActivity.ib); o.put("left", (double) MainActivity.il); o.put("kb", (double) MainActivity.ik);
     call.resolve(o);
   }
 }

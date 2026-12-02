@@ -16,7 +16,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
   // Okraje systémových lišt v CSS pixelech, čte je JavaScript přes plugin
-  static volatile float it, ir, ib, il;
+  static volatile float it, ir, ib, il, ik;     // ik = výška klávesnice
 
   @Override public void onCreate(Bundle savedState) {
     registerPlugin(PlayerServicePlugin.class);
@@ -35,10 +35,11 @@ public class MainActivity extends BridgeActivity {
       Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
       Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
       boolean keyboard = ime.bottom > bars.bottom;
-      view.setPadding(0, 0, 0, keyboard ? ime.bottom : 0);      // klávesnice zmenší okno
+      view.setPadding(0, 0, 0, 0);                              // okno zůstává přes celou obrazovku, klávesnici řeší stránka
       float density = getResources().getDisplayMetrics().density;
       it = bars.top / density; ir = bars.right / density; il = bars.left / density;
       ib = keyboard ? 0 : bars.bottom / density;
+      ik = keyboard ? ime.bottom / density : 0;
       WebView page = getBridge() != null ? getBridge().getWebView() : null;
       if (page != null) page.post(() -> page.evaluateJavascript("window.__applyInsets&&window.__applyInsets()", null));
       return WindowInsetsCompat.CONSUMED;
